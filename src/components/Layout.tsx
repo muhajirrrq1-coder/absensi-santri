@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { versiSaatIni, riwayatVersi } from '../data/riwayatVersi'
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, BookOpen, CalendarClock, CreditCard, GraduationCap, History, Home, LayoutDashboard, LogOut, Menu, ScanFace, Users, X, BedDouble, ClipboardEdit } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarClock, CreditCard, GraduationCap, History, Home, LayoutDashboard, LogOut, Menu, ScanFace, Users, X, BedDouble, ClipboardEdit, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 
 const menu = [
@@ -15,11 +16,26 @@ const menu = [
   { to: '/jadwal', label: 'Jadwal absensi', icon: CalendarClock, admin: true },
   { to: '/laporan', label: 'Laporan', icon: BarChart3, admin: false },
   { to: '/audit', label: 'Riwayat aktivitas', icon: History, admin: true },
+  { to: '/pembaruan', label: 'Riwayat Pembaruan', icon: Sparkles, admin: false },
 ]
 
 export default function Layout() {
   const { role, user, logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const [notifikasiVersi, setNotifikasiVersi] = useState(false)
+
+  useEffect(() => {
+    const versiTerakhir = localStorage.getItem('absensi-santri-versi-terakhir-dilihat')
+    if (versiTerakhir !== versiSaatIni) {
+      setNotifikasiVersi(true)
+    }
+  }, [])
+
+  const tutupNotifikasiVersi = () => {
+    localStorage.setItem('absensi-santri-versi-terakhir-dilihat', versiSaatIni)
+    setNotifikasiVersi(false)
+  }
+
   const items = menu.filter((m) => !m.admin || role === 'admin')
   return (
     <div className="min-h-screen lg:flex">
@@ -51,6 +67,38 @@ export default function Layout() {
           <button onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
           <span className="font-display font-bold text-hijau-900">Absensi Santri Digital</span>
         </header>
+        {notifikasiVersi && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+              <div className="mb-4 flex items-center gap-3">
+                <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
+                  <Sparkles size={25} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold">Pembaruan Aplikasi!</h2>
+                  <p className="text-sm text-gray-500">Absensi Santri Digital v{versiSaatIni}</p>
+                </div>
+              </div>
+              <p className="mb-3 text-sm text-gray-600">
+                Berikut informasi pembaruan aplikasi:
+              </p>
+              <div className="max-h-56 space-y-3 overflow-y-auto">
+                {riwayatVersi[0]?.perubahan.map((perubahan, index) => (
+                  <p key={index} className="flex gap-2 text-sm text-gray-700">
+                    <span className="font-bold text-blue-600">✓</span>
+                    {perubahan}
+                  </p>
+                ))}
+              </div>
+              <button
+                onClick={tutupNotifikasiVersi}
+                className="mt-6 w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700"
+              >
+                Mengerti
+              </button>
+            </div>
+          </div>
+        )}
         <main className="mx-auto max-w-6xl p-4 lg:p-8"><Outlet /></main>
       </div>
     </div>
