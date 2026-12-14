@@ -79,11 +79,13 @@ export async function catatAbsensi(
   const tanggal = todayKey()
   const id = `${tanggal}_${j.id}_${s.id}`
   const ref = doc(db, 'absensi', id)
+  let tahap = 'memeriksa absensi sebelumnya'
   try {
     const sebelumnya = await getDoc(ref)
     if (sebelumnya.exists()) {
       return { ok: false, alasan: 'ganda', pesan: 'Santri sudah melakukan absensi untuk kegiatan ini.' }
     }
+    tahap = 'menyimpan absensi baru'
     await setDoc(ref, {
       tanggal, santriId: s.id, nama: s.nama, nis: s.nis, kelasId: s.kelasId, kamarId: s.kamarId,
       jadwalId: j.id, jadwalNama: j.nama, status, metode,
@@ -96,7 +98,7 @@ export async function catatAbsensi(
       ok: false,
       alasan: 'error',
       pesan: e?.code === 'permission-denied'
-        ? 'Akses ditolak Firebase. Periksa aturan keamanan dan data petugas.'
+        ? `Akses ditolak Firebase saat ${tahap} (${e?.code}).`
         : e?.message ?? 'Gagal menyimpan.'
     }
   }
