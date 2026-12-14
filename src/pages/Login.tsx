@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import { firebaseReady } from '../services/firebase'
 
 export default function Login() {
-  const { user, role, login, loading } = useAuth()
+  const { user, role, roleError, login, loading } = useAuth()
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
   const [err, setErr] = useState('')
@@ -14,7 +14,18 @@ export default function Login() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true)
-    try { await login(email, pass) } catch { setErr('Email atau kata sandi salah.') }
+    try {
+      await login(email, pass)
+    } catch (error: any) {
+      const code = error?.code
+      if (!navigator.onLine || code === 'auth/network-request-failed') {
+        setErr('Koneksi internet bermasalah. Periksa internet dan coba lagi.')
+      } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        setErr('Email atau kata sandi salah.')
+      } else {
+        setErr('Login gagal. Silakan coba lagi.')
+      }
+    }
     setBusy(false)
   }
   return (
@@ -26,7 +37,8 @@ export default function Login() {
           <p className="text-sm text-slate-500">Disiplin, Tertib, dan Terpantau</p>
         </div>
         {!firebaseReady && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Firebase belum dikonfigurasi. Isi file <code>.env</code> (lihat README).</p>}
-        {user && !role && !loading && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Akun belum punya peran. Minta admin menambahkan dokumen di koleksi <code>users</code>.</p>}
+        {roleError && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{roleError}</p>}
+        {user && !role && !roleError && !loading && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Akun belum punya peran. Minta admin menambahkan dokumen di koleksi <code>users</code>.</p>}
         <label className="label" htmlFor="em">Email</label>
         <input id="em" className="input mb-3" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <label className="label" htmlFor="pw">Kata sandi</label>
