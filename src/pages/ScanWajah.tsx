@@ -83,7 +83,7 @@ export default function ScanWajah() {
     const s = santri.find((x) => x.id === manualId); const j = ref.current.jadwal
     if (!s || !j) return
     const h = await catatAbsensi(s, j, 'manual')
-    await logAudit('absen manual', `${s.id}:${j.id}`)
+    logAudit('absen manual', `${s.id}:${j.id}`).catch(console.error)
     if (h.ok === true) {
       setHasil({ ok: true, santri: s, pesan: `Absen manual berhasil: ${h.status}.` })
       bicara(h.status === 'terlambat' ? 'Absensi berhasil. Anda tercatat terlambat.' : 'Absensi berhasil. Selamat beraktivitas.')
