@@ -1,5 +1,5 @@
 import {
-  addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, orderBy, query,
+  addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query,
   serverTimestamp, setDoc, updateDoc, where, type QueryConstraint,
 } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
@@ -78,8 +78,13 @@ export async function catatAbsensi(
   }
   const tanggal = todayKey()
   const id = `${tanggal}_${j.id}_${s.id}`
+  const ref = doc(db, 'absensi', id)
   try {
-    await setDoc(doc(db, 'absensi', id), {
+    const sebelumnya = await getDoc(ref)
+    if (sebelumnya.exists()) {
+      return { ok: false, alasan: 'ganda', pesan: 'Santri sudah melakukan absensi untuk kegiatan ini.' }
+    }
+    await setDoc(ref, {
       tanggal, santriId: s.id, nama: s.nama, nis: s.nis, kelasId: s.kelasId, kamarId: s.kamarId,
       jadwalId: j.id, jadwalNama: j.nama, status, metode,
       waktu: serverTimestamp(), petugas: auth.currentUser?.uid ?? '',
