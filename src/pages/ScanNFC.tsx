@@ -1,3 +1,4 @@
+import { bicara } from '../utils/suara'
 import { useRef, useState } from 'react'
 import { PageTitle, Field } from '../components/ui'
 import ScanResult, { type Hasil } from '../components/ScanResult'
@@ -21,11 +22,26 @@ export default function ScanNFC() {
     if (terakhir.current.uid === uid && now - terakhir.current.t < 4000) return // anti scan berulang
     terakhir.current = { uid, t: now }
     const j = jadwalRef.current
-    if (!j) { setHasil({ ok: false, pesan: 'Pilih kegiatan aktif terlebih dahulu.' }); return }
+    if (!j) {
+      const pesan = 'Pilih kegiatan aktif terlebih dahulu.'
+      setHasil({ ok: false, pesan })
+      bicara(pesan)
+      return
+    }
     const s = await cariSantriByUid(uid)
-    if (!s) { setHasil({ ok: false, pesan: 'Kartu tidak dikenal atau sudah dinonaktifkan.' }); return }
+    if (!s) {
+      setHasil({ ok: false, pesan: 'Kartu tidak dikenal atau sudah dinonaktifkan.' })
+      bicara('Kartu tidak dikenal.')
+      return
+    }
     const r = await catatAbsensi(s, j, 'nfc')
-    if (r.ok === true) { setHasil({ ok: true, santri: s, pesan: `Absen berhasil: ${r.status}.` }) } else { setHasil({ ok: false, santri: s, pesan: "Absensi gagal." }) }
+    if (r.ok === true) {
+      setHasil({ ok: true, santri: s, pesan: `Absen berhasil: ${r.status}.` })
+      bicara(r.status === 'terlambat' ? 'Absensi berhasil. Anda tercatat terlambat.' : 'Absensi berhasil. Selamat beraktivitas.')
+    } else {
+      setHasil({ ok: false, santri: s, pesan: r.pesan || 'Absensi gagal.' })
+      bicara(r.alasan === 'ganda' ? 'Santri sudah melakukan absensi.' : 'Absensi gagal. Silakan coba kembali.')
+    }
   }
   const nfc = useNFC(proses)
 

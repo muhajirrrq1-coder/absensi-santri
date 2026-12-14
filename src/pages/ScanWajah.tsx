@@ -1,3 +1,4 @@
+import { bicara } from '../utils/suara'
 import { useEffect, useRef, useState } from 'react'
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore'
 import { db } from '../services/firebase'
@@ -52,11 +53,23 @@ export default function ScanWajah() {
           for (const t of templ) { const d = jarakWajah(r.descriptor, t.vektor); if (!best || d < best.d) best = { id: t.santriId, d } }
           jeda = Date.now() + 3500
           const s = best && best.d <= tol ? sl.find((x) => x.id === best!.id) : null
-          if (!s) setHasil({ ok: false, pesan: 'Wajah tidak dikenali. Gunakan verifikasi manual di bawah.' })
-          else if (!j) setHasil({ ok: false, santri: s, pesan: 'Pilih kegiatan aktif.' })
-          else {
+          if (!s) {
+            const pesan = 'Wajah tidak dikenali. Gunakan verifikasi manual di bawah.'
+            setHasil({ ok: false, pesan })
+            bicara('Wajah tidak dikenali.')
+          } else if (!j) {
+            const pesan = 'Pilih kegiatan aktif.'
+            setHasil({ ok: false, santri: s, pesan })
+            bicara(pesan)
+          } else {
             const h = await catatAbsensi(s, j, 'wajah')
-            if (h.ok === true) { setHasil({ ok: true, santri: s, pesan: `Absen berhasil: ${h.status}.` }) } else { setHasil({ ok: false, santri: s, pesan: h.pesan }) }
+            if (h.ok === true) {
+              setHasil({ ok: true, santri: s, pesan: `Absen berhasil: ${h.status}.` })
+              bicara(h.status === 'terlambat' ? 'Absensi berhasil. Anda tercatat terlambat.' : 'Absensi berhasil. Selamat beraktivitas.')
+            } else {
+              setHasil({ ok: false, santri: s, pesan: h.pesan })
+              bicara(h.alasan === 'ganda' ? 'Santri sudah melakukan absensi.' : 'Absensi gagal. Silakan coba kembali.')
+            }
           }
         }
         timer = window.setTimeout(loop, 250)
@@ -71,7 +84,13 @@ export default function ScanWajah() {
     if (!s || !j) return
     const h = await catatAbsensi(s, j, 'manual')
     await logAudit('absen manual', `${s.id}:${j.id}`)
-    if (h.ok === true) { setHasil({ ok: true, santri: s, pesan: `Absen manual berhasil: ${h.status}.` }) } else { setHasil({ ok: false, santri: s, pesan: "Absensi manual gagal." }) }
+    if (h.ok === true) {
+      setHasil({ ok: true, santri: s, pesan: `Absen manual berhasil: ${h.status}.` })
+      bicara(h.status === 'terlambat' ? 'Absensi berhasil. Anda tercatat terlambat.' : 'Absensi berhasil. Selamat beraktivitas.')
+    } else {
+      setHasil({ ok: false, santri: s, pesan: h.pesan })
+      bicara(h.alasan === 'ganda' ? 'Santri sudah melakukan absensi.' : 'Absensi gagal. Silakan coba kembali.')
+    }
   }
   const simpanTol = async (v: number) => { await setDoc(doc(db, 'pengaturan', 'umum'), { toleransi: v }, { merge: true }); await logAudit('ubah toleransi wajah', String(v)) }
 
