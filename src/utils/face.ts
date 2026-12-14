@@ -12,7 +12,7 @@ export function muatModel() {
   return loaded
 }
 
-const opsi = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })
+const opsi = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 })
 
 export async function deteksi(video: HTMLVideoElement) {
   return faceapi.detectSingleFace(video, opsi()).withFaceLandmarks().withFaceDescriptor()

@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false)
   }), [])
 
-  const login = async (e: string, p: string) => { await signInWithEmailAndPassword(auth, e, p); await logAudit('login') }
+  const login = async (e: string, p: string) => { await signInWithEmailAndPassword(auth, e, p); logAudit('login').catch(console.error) }
   const logout = async () => { await logAudit('logout'); await signOut(auth) }
   return <AuthCtx.Provider value={{ user, role, loading, login, logout }}>{children}</AuthCtx.Provider>
 }

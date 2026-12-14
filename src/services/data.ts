@@ -86,10 +86,14 @@ export async function catatAbsensi(
     })
     return { ok: true, status }
   } catch (e: any) {
-    if (e?.code === 'permission-denied') {
-      return { ok: false, alasan: 'ganda', pesan: 'Sudah absen untuk kegiatan ini.' }
+    console.error('Gagal menyimpan absensi:', e);
+    return {
+      ok: false,
+      alasan: 'error',
+      pesan: e?.code === 'permission-denied'
+        ? 'Akses ditolak Firebase. Periksa aturan keamanan dan data petugas.'
+        : e?.message ?? 'Gagal menyimpan.'
     }
-    return { ok: false, alasan: 'error', pesan: e?.message ?? 'Gagal menyimpan.' }
   }
 }
 

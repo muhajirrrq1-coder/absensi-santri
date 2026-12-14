@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment dan konfigurasi lokal
+.env
+.env.*
+!.env.example
+.firebase/
+
+# File cadangan
+src/pages/ScanWajah.tsx0

@@ -6,7 +6,7 @@ import ScanResult, { type Hasil } from '../components/ScanResult'
 import JadwalPicker, { useJadwalAktif } from '../components/JadwalPicker'
 import { catatAbsensi, logAudit, useCollection } from '../services/data'
 import { useAuth } from '../hooks/useAuth'
-import { deteksi, hentiKamera, jarakWajah, muatModel, mulaiKamera, rataEAR } from '../utils/face'
+import { deteksi, hentiKamera, jarakWajah, muatModel, mulaiKamera } from '../utils/face'
 import type { Santri } from '../types'
 
 interface Templ { santriId: string; vektor: number[] }
@@ -36,30 +36,27 @@ export default function ScanWajah() {
         stream = await mulaiKamera(video.current!)
       } catch (e: any) { setInfo(`Gagal membuka kamera/model: ${e?.message ?? e}. Kamera butuh HTTPS atau localhost.`); return }
 
-      let pernahTutup = false, lulus = false, jeda = 0
+      let jeda = 0
       const loop = async () => {
         if (stop) return
         if (Date.now() < jeda) { timer = window.setTimeout(loop, 300); return }
         const r = await deteksi(video.current!).catch(() => undefined)
-        if (!r) { lulus = false; pernahTutup = false; setInfo('Hadapkan wajah ke kamera.') }
-        else if (!lulus) {
-          // Liveness: wajib berkedip (mata tertutup lalu terbuka)
-          const e = rataEAR(r.landmarks)
-          if (e < 0.2) pernahTutup = true
-          if (pernahTutup && e > 0.26) lulus = true
-          setInfo(lulus ? 'Mencocokkan…' : 'Kedipkan mata sekali untuk verifikasi (anti foto).')
+        if (!r) {
+          setInfo('Hadapkan wajah ke kamera.')
+        } else {
+          setInfo('Wajah terdeteksi. Mencocokkan…')
         }
-        if (r && lulus) {
+        if (r) {
           const { templ, santri: sl, jadwal: j, toleransi: tol } = ref.current
           let best: { id: string; d: number } | null = null
           for (const t of templ) { const d = jarakWajah(r.descriptor, t.vektor); if (!best || d < best.d) best = { id: t.santriId, d } }
-          jeda = Date.now() + 3500; lulus = false; pernahTutup = false
+          jeda = Date.now() + 3500
           const s = best && best.d <= tol ? sl.find((x) => x.id === best!.id) : null
           if (!s) setHasil({ ok: false, pesan: 'Wajah tidak dikenali. Gunakan verifikasi manual di bawah.' })
           else if (!j) setHasil({ ok: false, santri: s, pesan: 'Pilih kegiatan aktif.' })
           else {
             const h = await catatAbsensi(s, j, 'wajah')
-            setHasil(h.ok ? { ok: true, santri: s, pesan: `Absen berhasil: ${h.status}.` } : { ok: false, santri: s, pesan: h.pesan })
+            if (h.ok === true) { setHasil({ ok: true, santri: s, pesan: `Absen berhasil: ${h.status}.` }) } else { setHasil({ ok: false, santri: s, pesan: h.pesan }) }
           }
         }
         timer = window.setTimeout(loop, 250)
@@ -74,7 +71,7 @@ export default function ScanWajah() {
     if (!s || !j) return
     const h = await catatAbsensi(s, j, 'manual')
     await logAudit('absen manual', `${s.id}:${j.id}`)
-    setHasil(h.ok ? { ok: true, santri: s, pesan: `Absen manual berhasil: ${h.status}.` } : { ok: false, santri: s, pesan: h.pesan })
+    if (h.ok === true) { setHasil({ ok: true, santri: s, pesan: `Absen manual berhasil: ${h.status}.` }) } else { setHasil({ ok: false, santri: s, pesan: "Absensi manual gagal." }) }
   }
   const simpanTol = async (v: number) => { await setDoc(doc(db, 'pengaturan', 'umum'), { toleransi: v }, { merge: true }); await logAudit('ubah toleransi wajah', String(v)) }
 

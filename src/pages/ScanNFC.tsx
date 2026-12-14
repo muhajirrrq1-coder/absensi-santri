@@ -25,7 +25,7 @@ export default function ScanNFC() {
     const s = await cariSantriByUid(uid)
     if (!s) { setHasil({ ok: false, pesan: 'Kartu tidak dikenal atau sudah dinonaktifkan.' }); return }
     const r = await catatAbsensi(s, j, 'nfc')
-    setHasil(r.ok ? { ok: true, santri: s, pesan: `Absen berhasil: ${r.status}.` } : { ok: false, santri: s, pesan: r.pesan })
+    if (r.ok === true) { setHasil({ ok: true, santri: s, pesan: `Absen berhasil: ${r.status}.` }) } else { setHasil({ ok: false, santri: s, pesan: "Absensi gagal." }) }
   }
   const nfc = useNFC(proses)
 
