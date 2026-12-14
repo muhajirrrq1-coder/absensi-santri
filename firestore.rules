@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isStaff() { return signedIn() && (role() == 'admin' || role() == 'petugas'); }
+
+    // Peran pengguna: hanya admin yang boleh mengubah. Pengguna boleh membaca dokumennya sendiri.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Data master: staf membaca, admin mengubah
+    match /{col}/{id} {
+      allow read: if isStaff() && col in ['santri', 'kelas', 'kamar', 'halaqah', 'jadwal_absensi', 'nfc_cards', 'pengaturan'];
+      allow write: if isAdmin() && col in ['santri', 'kelas', 'kamar', 'halaqah', 'jadwal_absensi', 'nfc_cards', 'pengaturan'];
+    }
+
+    // Template wajah (vektor angka, bukan foto): hanya staf yang login yang boleh membaca
+    match /face_templates/{id} {
+      allow read: if isStaff();
+      allow create, update: if isAdmin() && request.resource.data.vektor.size() == 128;
+      allow delete: if isAdmin();
+    }
+
+    // Absensi: HANYA bisa dibuat (tidak bisa diubah/dihapus oleh petugas).
+    // ID dokumen sudah unik per tanggal+kegiatan+santri, jadi absen ganda otomatis ditolak.
+    match /absensi/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.waktu == request.time              // waktu dari server
+        && request.resource.data.petugas == request.auth.uid
+        && request.resource.data.status in ['hadir', 'terlambat', 'izin', 'sakit', 'alfa'];
+      allow update: if false;                                          // catatan tidak bisa ditimpa
+      allow delete: if isAdmin();                                       // koreksi: hapus lalu catat ulang
+    }
+
+    // Audit log: staf boleh menulis log atas namanya sendiri, hanya admin boleh membaca
+    match /audit_logs/{id} {
+      allow create: if isStaff() && request.resource.data.uid == request.auth.uid && request.resource.data.waktu == request.time;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

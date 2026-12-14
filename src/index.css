@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Figtree", system-ui, sans-serif;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --color-hijau-950: #0a2b20;
+  --color-hijau-900: #0f3d2e;
+  --color-hijau-800: #16513d;
+  --color-hijau-700: #1f6a4f;
+  --color-hijau-100: #dcebe4;
+  --color-hijau-50: #f1f7f4;
+  --color-emas-500: #c9a227;
+  --color-emas-400: #d9b84a;
+  --color-emas-100: #f6edcf;
+}
+
+body { @apply bg-hijau-50 text-slate-800 font-sans; }
+h1, h2, h3 { font-family: var(--font-display); }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emas-500; }
+.btn-primary { @apply bg-hijau-900 text-white hover:bg-hijau-800; }
+.btn-gold { @apply bg-emas-500 text-hijau-950 hover:bg-emas-400; }
+.btn-ghost { @apply border border-hijau-100 bg-white text-hijau-900 hover:bg-hijau-50; }
+.btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+.input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-hijau-700 focus:outline-2 focus:outline-hijau-700/30; }
+.label { @apply mb-1 block text-sm font-medium text-slate-700; }
+.card { @apply rounded-xl border border-hijau-100 bg-white p-5; }
+.th { @apply px-3 py-2 text-left text-xs font-semibold text-slate-500 whitespace-nowrap; }
+.td { @apply px-3 py-2 text-sm border-t border-slate-100; }
