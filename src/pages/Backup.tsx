@@ -341,13 +341,16 @@ export default function Backup() {
           Pilih file backup JSON yang sebelumnya dibuat dari aplikasi ini.
         </p>
 
-        <input
-          type="file"
-          accept=".json,application/json"
-          disabled={loading}
-          onChange={(e) => pilihFile(e.target.files?.[0])}
-          className="mt-4 block w-full text-sm text-slate-700"
-        />
+        <label className="relative mt-4 inline-flex cursor-pointer rounded-lg bg-hijau-900 px-5 py-3 font-semibold text-white">
+          Pilih File Backup
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={loading}
+            onChange={(e) => pilihFile(e.target.files?.[0])}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </label>
 
         {dataRestore && (
           <div className="mt-4 rounded-lg bg-slate-50 p-4 text-sm">
