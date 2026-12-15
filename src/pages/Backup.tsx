@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { collection, getDocs } from 'firebase/firestore'
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
 import { db } from '../services/firebase'
 import { useAuth } from '../hooks/useAuth'
 
@@ -48,26 +50,29 @@ export default function Backup() {
         koleksi: data,
       }
 
-      const file = new Blob(
-        [JSON.stringify(cadangan, null, 2)],
-        { type: 'application/json' },
-      )
-
-      const url = URL.createObjectURL(file)
-      const tautan = document.createElement('a')
       const tanggal = new Date().toISOString().slice(0, 10)
+      const namaFile = `backup-absensi-santri-${tanggal}-${Date.now()}.json`
 
-      tautan.href = url
-      tautan.download = `backup-absensi-santri-${tanggal}.json`
-      document.body.appendChild(tautan)
-      tautan.click()
-      tautan.remove()
-      window.setTimeout(() => URL.revokeObjectURL(url), 10000)
+      setPesan('Sedang membuat file backup...')
 
-      setPesan('Backup berhasil dibuat. Simpan file dengan aman.')
+      const file = await Filesystem.writeFile({
+        path: namaFile,
+        data: JSON.stringify(cadangan, null, 2),
+        directory: Directory.Cache,
+        encoding: Encoding.UTF8,
+      })
+
+      await Share.share({
+        title: 'Backup Absensi Santri Digital',
+        text: 'Simpan file backup ini di tempat yang aman.',
+        files: [file.uri],
+        dialogTitle: 'Simpan Backup Database',
+      })
+
+      setPesan('File backup sudah dibuat. Pilih Files atau pengelola file pada menu berbagi, lalu simpan ke folder Download.')
     } catch (error) {
       console.error('Backup gagal:', error)
-      setPesan('Backup gagal. Periksa koneksi internet dan izin akses Firebase.')
+      setPesan('Backup gagal atau proses berbagi dibatalkan. Silakan coba lagi.')
     } finally {
       setLoading(false)
     }
@@ -113,7 +118,8 @@ export default function Backup() {
         <p className="mt-1">
           Simpan file backup di tempat pribadi yang aman. File ini berisi
           data santri dan akun pengguna. Jangan membagikannya secara umum.
-          Template biometrik wajah tidak disertakan.
+          Template biometrik wajah tidak disertakan. Backup ini belum mencakup
+          akun Firebase Authentication dan file Storage.
         </p>
       </div>
     </div>
