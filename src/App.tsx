@@ -12,6 +12,7 @@ import Izin from './pages/Izin'
 import Laporan from './pages/Laporan'
 import Audit from './pages/Audit'
 import Pembaruan from './pages/Pembaruan'
+import Backup from './pages/Backup'
 
 function Guard({ children, admin }: { children: ReactNode; admin?: boolean }) {
   const { user, role, loading } = useAuth()
@@ -42,6 +43,7 @@ export default function App() {
               ...nama, { key: 'mulai', label: 'Jam mulai', type: 'time' }, { key: 'selesai', label: 'Jam selesai', type: 'time' },
               { key: 'batasTerlambat', label: 'Terlambat setelah (menit)', type: 'number', default: 10 }, { key: 'aktif', label: 'Status', type: 'check' }]} /></Guard>} />
             <Route path="audit" element={<Guard admin><Audit /></Guard>} />
+            <Route path="backup" element={<Guard admin><Backup /></Guard>} />
             <Route path="pembaruan" element={<Pembaruan />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { versiSaatIni, riwayatVersi } from '../data/riwayatVersi'
 import { NavLink, Outlet } from 'react-router-dom'
-import { BarChart3, BookOpen, CalendarClock, CreditCard, GraduationCap, History, Home, LayoutDashboard, LogOut, Menu, ScanFace, Users, X, BedDouble, ClipboardEdit, Sparkles } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarClock, CreditCard, GraduationCap, History, Home, LayoutDashboard, LogOut, Menu, ScanFace, Users, X, BedDouble, ClipboardEdit, Sparkles, Database } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 
 const menu = [
@@ -16,6 +16,7 @@ const menu = [
   { to: '/jadwal', label: 'Jadwal absensi', icon: CalendarClock, admin: true },
   { to: '/laporan', label: 'Laporan', icon: BarChart3, admin: false },
   { to: '/audit', label: 'Riwayat aktivitas', icon: History, admin: true },
+  { to: '/backup', label: 'Backup Database', icon: Database, admin: true },
   { to: '/pembaruan', label: 'Riwayat Pembaruan', icon: Sparkles, admin: false },
 ]
 
