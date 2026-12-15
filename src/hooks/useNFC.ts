@@ -1,29 +1,78 @@
+import { Capacitor } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { CapacitorNfc } from '@capgo/capacitor-nfc'
 
-export const nfcDidukung = () => typeof window !== 'undefined' && 'NDEFReader' in window
+export const nfcDidukung = () =>
+  Capacitor.isNativePlatform()
 
-/** Membaca UID kartu NFC lewat Web NFC (Chrome Android + HTTPS). */
 export function useNFC(onUid: (uid: string) => void) {
   const [aktif, setAktif] = useState(false)
   const [error, setError] = useState('')
-  const abort = useRef<AbortController | null>(null)
   const cb = useRef(onUid)
+  const listener = useRef<{ remove: () => Promise<void> } | null>(null)
+
   cb.current = onUid
+
+  const henti = useCallback(async () => {
+    try {
+      await CapacitorNfc.stopScanning()
+      await listener.current?.remove()
+      listener.current = null
+    } catch {
+      // Pemindaian mungkin sudah berhenti.
+    }
+    setAktif(false)
+  }, [])
 
   const mulai = useCallback(async () => {
     setError('')
-    if (!nfcDidukung()) { setError('Perangkat/browser ini tidak mendukung Web NFC. Gunakan Chrome di Android, atau pakai NFC reader USB (kolom di bawah).'); return }
+
     try {
-      const reader = new (window as any).NDEFReader()
-      abort.current = new AbortController()
-      await reader.scan({ signal: abort.current.signal })
+      const status = await CapacitorNfc.getStatus()
+
+      if (status.status === 'NO_NFC') {
+        throw new Error('Perangkat tidak memiliki perangkat keras NFC.')
+      }
+
+      if (status.status !== 'NFC_OK') {
+        throw new Error('NFC belum aktif. Aktifkan NFC melalui Pengaturan HP.')
+      }
+
+      await listener.current?.remove()
+
+      listener.current = await CapacitorNfc.addListener(
+        'nfcEvent',
+        (event) => {
+          const bytes = event.tag?.id
+
+          if (!bytes?.length) {
+            setError('UID kartu tidak terbaca. Coba tempelkan kartu lagi.')
+            return
+          }
+
+          const uid = bytes
+            .map((byte) => (Number(byte) & 255).toString(16).padStart(2, '0'))
+            .join(':')
+            .toUpperCase()
+
+          cb.current(uid)
+        },
+      )
+
+      await CapacitorNfc.startScanning()
       setAktif(true)
-      reader.onreading = (e: any) => cb.current(String(e.serialNumber).toUpperCase())
-      reader.onreadingerror = () => setError('Kartu terdeteksi tetapi tidak bisa dibaca. Coba tempel lagi.')
-    } catch (e: any) { setError(e?.message ?? 'Gagal mengaktifkan NFC.'); setAktif(false) }
+    } catch (e: unknown) {
+      await henti()
+      setError(e instanceof Error ? e.message : 'Gagal mengaktifkan NFC.')
+    }
+  }, [henti])
+
+  useEffect(() => {
+    return () => {
+      void CapacitorNfc.stopScanning()
+      void listener.current?.remove()
+    }
   }, [])
 
-  const henti = useCallback(() => { abort.current?.abort(); setAktif(false) }, [])
-  useEffect(() => () => abort.current?.abort(), [])
   return { aktif, error, mulai, henti }
 }
